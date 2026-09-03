@@ -51,29 +51,3 @@ Allowed values: \code{"json"}, \code{"xml"}. Defaults to \code{"json"}.}
 \description{
 This function interacts with the Norman Network Database System (NDS) API.
 }
-\examples{
-\dontrun{
-  # Example 1: Get substance data by CAS number (JSON)
-  data_cas <- get_norman_data(
-    module = "susdat",
-    parameter = "casrn",
-    value = "1490-04-6"
-  )
-
-  # Example 2: Get EMPODAT data by Matrix ID with pagination (Page 1)
-  data_matrix <- get_norman_data(
-    module = "empodat",
-    parameter = "matrix",
-    value = "3",
-    page = 1
-  )
-
-  # Example 3: Get EMPODAT data by ID range
-  data_range <- get_norman_data(
-    module = "empodat",
-    parameter = "id",
-    value = "100:150"
-  )
-}
-
-}
