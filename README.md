@@ -15,14 +15,14 @@
 The package enables researchers in environmental chemistry and ecotoxicology to retrieve chemical substance data, ecotoxicological parameters, and EMPODAT monitoring datasets, handle batch queries across multiple identifiers, flatten complex nested API responses into clean tabular structures, and organize local JSON data files.
 
 ### Key Features
-* **Direct querying of all main NDS modules (`susdat`, `ecotox`, `empodat`, `passive`) with strict input parameter validation with automated pagination and optional disk caching.
+* **Direct queries (`fetch_norman`):** Query `susdat`, `ecotox`, `empodat` and `passive` with module and parameter validation. Use `page = "all"` for automatic pagination of EMPODAT JSON responses and `cache_dir` to reuse successful JSON results from disk. Cached JSON results do not expire. Use `refresh = TRUE` to request fresh data. XML caching follows HTTP headers.
 * **Nested Field Extraction (`extract_norman_fields`):** Recursively search and extract nested JSON list outputs into tidy `data.frame` formats.
-* **Offline File Organization (`split_json_files_by_key`, `split_json_files_by_pattern`):** Partition bulk offline JSON files into structured subdirectories based on specific field keys or regular expressions.
-* **API Metadata Lookup (`load_api_definitions`):** Load API dictionary definitions from local JSON storage.
+* **Offline File Organization (`split_by_key`, `split_by_pattern`):** Partition bulk offline JSON files into structured subdirectories based on specific field keys or regular expressions.
+* **API Metadata Lookup (`norman_api_definitions`):** Load API dictionary definitions from local JSON storage.
 
 ## Installation
 
-You can install the development version of `normanR` directly from GitHub using `devtools` or `remotes`:
+You can install the development version of `normanR` directly from GitHub using `pak`:
 
 ```r
 # Install pack if not already installed
@@ -47,15 +47,15 @@ install.packages("normanR")
 ```r
 library(normanR)
 
-# Fetch substance data by CAS number using the core function
-data_cas <- get_norman_data(
+# Fetch substance data by CAS number
+data_cas <- fetch_norman(
   module = "susdat",
   parameter = "casrn",
-  value = "1490-04-6",
+  values = "1490-04-6",
   format = "json"
 )
 
-data_cas$`Compound name`
+data_cas[["1490-04-6"]][["Compound name"]]
 ```
 
 ---
@@ -64,7 +64,7 @@ data_cas$`Compound name`
 
 | Metadata element | Description |
 | :--- | :--- |
-| **Current Code Version** | `1.3.77` |
+| **Current Code Version** | `1.8.79` |
 | **Permanent Code Repository** | [https://github.com/urniaz/normanR](https://github.com/urniaz/normanR) |
 | **Legal Code License** | GNU General Public License v3.0 (GPL-3) |
 | **Code Versioning System** | Git |

@@ -19,7 +19,9 @@ split_by_pattern(
 
 \item{split_key}{Character. The JSON key to inspect (e.g., "Sampling date").}
 
-\item{pattern}{Character (Regex). A pattern to extract. If NULL, splits by full value.}
+\item{pattern}{Character. A regular expression using R's default syntax.
+The supplied CAS_PREFIX pattern uses Perl syntax for its lookahead.
+If NULL, split by full value.}
 
 \item{data_path}{Character. The element in the JSON containing the records list.}
 }
@@ -32,6 +34,10 @@ each file into multiple smaller JSON files based on the partial key values
 (pattern matching) of a specified key. Each unique value results in a separate file.
 }
 \details{
-The function creates the output directory if it does not exist. Filenames are
-generated using the pattern: original_name.json.
+The key is read from the record first, then from the first
+matching child one level below it. Files retain the source filename in
+a subdirectory per group. Use an empty output directory to avoid mixing
+results from different runs. Old groups are not removed.
+Unmatched records are omitted with a warning. A directory name collision
+between groups in one file stops the split before writing those groups.
 }

@@ -10,7 +10,9 @@ fetch_norman(
   values,
   page = NULL,
   format = "json",
-  verbose = TRUE
+  verbose = TRUE,
+  cache_dir = NULL,
+  refresh = FALSE
 )
 }
 \arguments{
@@ -44,22 +46,30 @@ The allowed parameters depend on the selected \code{module}:
 \item{values}{A character or numeric value corresponding to the chosen \code{parameter}.}
 
 \item{page}{(Optional) Integer or character. The page number for pagination.
+Use \code{"all"} for all pages of an EMPODAT JSON query. The combined
+record count and unique IDs must agree with the reported total.
 If \code{NULL} (default), the page segment is omitted from the URL.}
 
 \item{format}{A character string specifying the output format.
 Allowed values: \code{"json"}, \code{"xml"}. Defaults to \code{"json"}.}
 
-\item{verbose}{Logical. If TRUE, prints progress messages to the console. Defaults to TRUE.}
+\item{verbose}{Logical. Print progress messages if TRUE.}
+
+\item{cache_dir}{Optional trusted directory for local results. Successful
+JSON queries are saved as RDS files and reused without expiry. For
+\code{page = "all"}, only the checked combined result is saved. XML uses
+the HTTP cache rules of \code{httr2::req_cache()}. Disabled by default.
+Unreadable RDS entries trigger a warning and a fresh request.
+A cache write failure warns without discarding the API result.}
+
+\item{refresh}{If TRUE, bypass stored JSON results and replace them
+only after a successful query.}
 }
 \value{
-\itemize{
-\item If \code{format = "json"}: A list or data frame (parsed JSON).
-\item If \code{format = "xml"}: A raw character string (XML content).
-}
-
-A named list where each element's name corresponds to the search value
-and the content is the data returned by the API. If a request fails, the
-element will contain an error message or NULL.
+A named list in input order. Repeated inputs retain separate positions.
+Each element contains parsed JSON, XML text or an error string. A single
+page Fault is returned with a warning. Failed all-page requests warn
+and return an error string for that value instead of partial records.
 }
 \description{
 This function interacts with the Norman Network Database System (NDS) API. It allows
