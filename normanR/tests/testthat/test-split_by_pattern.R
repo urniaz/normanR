@@ -32,9 +32,20 @@ test_that("split_by_pattern splits records based on regex pattern match", {
   
   # Verify folder "2023" has both 2023 records
   year_2023_data <- jsonlite::fromJSON(file.path(output_dir, "2023", "dates.json"))
-  expect_equal(length(year_2023_data), 2)
+  expect_equal(year_2023_data$id, c(1, 2))
   
   # Clean up directories
   unlink(input_dir, recursive = TRUE)
   unlink(output_dir, recursive = TRUE)
+})
+
+test_that("CAS prefix splitting reports records without a match", {
+  input <- tempfile()
+  output <- tempfile()
+  dir.create(input)
+  writeLines('[{"CAS RN":"1490-04-6"},{"id":2}]', file.path(input, "cas.json"))
+  patterns <- norman_api_definitions()$patterns
+  prefix <- patterns[[grep("^CAS_PREFIX", names(patterns))]]
+  expect_warning(split_by_pattern(input, output, "CAS RN", prefix), "skipping 1")
+  expect_true(file.exists(file.path(output, "1490", "cas.json")))
 })

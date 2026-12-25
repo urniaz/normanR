@@ -12,77 +12,77 @@
 #' @return A consolidated list containing all records retrieved across all 
 #'   values and pages.
 #'
-# @export
-get_norman_empodat_batch_data <- function(parameter, values, saveToDir = NULL, dropMemory = FALSE) {
-  
-  module = "empodat"
-  format = "json"
-  pages = "all"
-  
-  # Initialize a master list to store results from all values
-  final_results <- list()
-  
-  # Loop 1: Iterate through each value provided in the vector
-  for (current_value in values) {
-    message(paste("Processing value:", current_value))
-    
-    # Perform the first request to get data and determine pagination info
-    # We use 1 as the starting page if 'all' is requested
-    start_page <- if (identical(pages, "all")) 1 else pages
-    
-    initial_resp <- get_norman_data(
-      module = module, 
-      parameter = parameter, 
-      value = current_value, 
-      page = start_page, 
-      format = format
-    )
-    
-    # Store results from the first request
-    # Note: Structure depends on API response; usually records are in $Data
-  
-    final_results[[current_value]] <- initial_resp
-    
-    # Loop 2: Handle "all" pages (Specific to empodat logic)
-    if (module == "empodat" && identical(pages, "all")) {
-      
-      # Extract total pages from API metadata
-      # The Norman API typically provides this in the root of the JSON response
-      if (!(is.null(initial_resp$`Total pages`))){
-         total_pages <- as.numeric(initial_resp$`Total pages`)
-      }else{ total_pages <- 0 }
-      
-      if (!is.na(total_pages) && total_pages > 1) {
-        message(paste("Found", total_pages, "pages. Fetching remaining..."))
-        
-        # Loop from page 2 to the end
-        for (p in 2:total_pages) {
-          page_resp <- get_norman_data(
-            module = module,
-            parameter = parameter,
-            value = current_value,
-            page = p,
-            format = format
-          )
-          
-          if (!is.null(page_resp$Data)) {
-            final_results[[current_value]]$Data <- append(final_results[[current_value]]$Data, page_resp$Data)
-          }
+get_norman_empodat_batch_data <- function(parameter, values, saveToDir = NULL,
+                                          dropMemory = FALSE) {
+  final_results <- stats::setNames(vector("list", length(values)), as.character(values))
+  if (!is.null(saveToDir) && !dir.exists(saveToDir)) dir.create(saveToDir, recursive = TRUE)
+
+  for (i in seq_along(values)) {
+    current_value <- values[[i]]
+
+    # --- 1. Check each response before combining pages ---
+    read_page <- function(page_number) {
+      page_resp <- tryCatch(
+        get_norman_data(
+          module = "empodat",
+          parameter = parameter,
+          value = current_value,
+          page = page_number,
+          format = "json"
+        ),
+        error = function(e) stop("Page ", page_number, ": ", conditionMessage(e))
+      )
+      if (!is.null(page_resp[["Fault"]])) stop("API Fault on page ", page_number)
+      if (!is.list(page_resp$Data) || !isTRUE(as.numeric(page_resp[["Show records"]]) == length(page_resp$Data))) {
+        stop("Invalid record count on page ", page_number)
+      }
+      if (!is.null(page_resp[["Show page"]]) && !isTRUE(as.numeric(page_resp[["Show page"]]) == page_number)) {
+        stop("Unexpected page returned for page ", page_number)
+      }
+      return(page_resp)
+    }
+
+    initial_resp <- read_page(1L)
+    total_records <- as.numeric(initial_resp[["Total records"]])
+    total_pages <- initial_resp[["Total pages"]]
+    total_pages <- if (is.null(total_pages)) 1L else as.numeric(total_pages)
+    if (!isTRUE(is.finite(total_pages) & total_pages >= 1 & total_pages == floor(total_pages))) {
+      stop("Invalid page count.")
+    }
+
+    # --- 2. Collect pages in the order reported by EMPODAT ---
+    pages <- vector("list", total_pages)
+    pages[[1]] <- initial_resp$Data
+    if (total_pages > 1) {
+      for (page_number in 2:total_pages) {
+        page_resp <- read_page(page_number)
+        if (!isTRUE(as.numeric(page_resp[["Total records"]]) == total_records) ||
+            !isTRUE(as.numeric(page_resp[["Total pages"]]) == total_pages)) {
+          stop("EMPODAT totals changed on page ", page_number)
         }
+        pages[[page_number]] <- page_resp$Data
       }
     }
-    # process data collect and keep in memory (saveToDir = NULL) 
-    # or save data and report saveToDir = <dir>/<folder>
-    if (is.null(saveToDir) == FALSE){
-      jsonlite::write_json(final_results[[current_value]], file.path(saveToDir, paste0(current_value,".json")), pretty = TRUE)
+
+    # --- 3. Verify the complete set of measurement IDs ---
+    records <- do.call(c, pages)
+    if (!isTRUE(length(records) == total_records)) stop("Incomplete EMPODAT result.")
+    ids <- vapply(records, function(r) as.character(r[["id"]]), character(1))
+    if (anyNA(ids) || any(!nzchar(ids)) || anyDuplicated(ids)) {
+      stop("Missing or duplicate EMPODAT IDs.")
     }
-    # when true, clear memory buffer after every loop, data will not be accessible from memory
-    if (dropMemory) { final_results[[current_value]]$Data <- NULL}
+
+    initial_resp$Data <- records
+    initial_resp[["Show records"]] <- length(records)
+    initial_resp[["Show page"]] <- NULL
+    if (!is.null(saveToDir)) {
+      jsonlite::write_json(initial_resp, file.path(saveToDir, paste0(current_value, ".json")), digits = NA, pretty = TRUE)
+    }
+    if (dropMemory) initial_resp$Data <- NULL
+    final_results[[i]] <- initial_resp
   }
-  # Save table with results
-  if (is.null(saveToDir) == FALSE){
-    jsonlite::write_json(final_results, file.path(saveToDir, paste0("final_results.json")), pretty = TRUE)
+  if (!is.null(saveToDir)) {
+    jsonlite::write_json(final_results, file.path(saveToDir, "final_results.json"), digits = NA, pretty = TRUE)
   }
-  
   return(final_results)
 }

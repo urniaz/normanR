@@ -4,7 +4,14 @@
 \alias{get_norman_data}
 \title{Retrieve Data from Norman Network REST API}
 \usage{
-get_norman_data(module, parameter, value, page = NULL, format = "json")
+get_norman_data(
+  module,
+  parameter,
+  value,
+  page = NULL,
+  format = "json",
+  cache_dir = NULL
+)
 }
 \arguments{
 \item{module}{A character string specifying the database module.
@@ -41,6 +48,8 @@ If \code{NULL} (default), the page segment is omitted from the URL.}
 
 \item{format}{A character string specifying the output format.
 Allowed values: \code{"json"}, \code{"xml"}. Defaults to \code{"json"}.}
+
+\item{cache_dir}{Optional directory for the httr2 HTTP cache.}
 }
 \value{
 \itemize{

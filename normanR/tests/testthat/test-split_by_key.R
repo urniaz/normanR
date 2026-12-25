@@ -8,13 +8,13 @@ test_that("split_by_key correctly splits JSON records into folders by unique key
   # Create a mock JSON file with nested data
   mock_records <- list(
     Data = list(
-      list(id = 1, Country = "Poland"),
+      list(id = 1, Country = "Poland", Value = 0.00001234567),
       list(id = 2, Country = "Germany"),
       list(id = 3, Country = "Poland")
     )
   )
   
-  jsonlite::write_json(mock_records, file.path(input_dir, "sample.json"), auto_unbox = TRUE, pretty = TRUE)
+  jsonlite::write_json(mock_records, file.path(input_dir, "sample.json"), auto_unbox = TRUE, digits = NA)
   
   # Execute splitting
   result <- suppressMessages(
@@ -37,6 +37,16 @@ test_that("split_by_key correctly splits JSON records into folders by unique key
   expect_true(file.exists(file.path(output_dir, "Germany", "sample.json")))
   
   # Clean up directories
+  poland <- jsonlite::fromJSON(file.path(output_dir, "Poland", "sample.json"))
+  expect_equal(poland$Value[1], 0.00001234567)
+
   unlink(input_dir, recursive = TRUE)
   unlink(output_dir, recursive = TRUE)
+})
+
+test_that("distinct groups cannot overwrite one another", {
+  input <- tempfile()
+  dir.create(input)
+  writeLines('[{"site":"A-B"},{"site":"A B"}]', file.path(input, "sites.json"))
+  expect_error(split_by_key(input, tempfile(), "site"), "same directory")
 })

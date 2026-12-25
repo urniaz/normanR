@@ -21,11 +21,11 @@ and extracts values for specific field names provided by the user.
 It uses a recursive search to find the fields, meaning the user does not need
 to know the full path (e.g., just "City" instead of "Data source$Organisation$City").
 }
-\examples{
-\dontrun{
-  fields <- c("id", "Name", "City", "Value", "Unit")
-  df <- extract_norman_fields(data_cas_1$Data, fields)
-  print(df)
+\details{
+Each field must identify a single scalar per record. If a name
+occurs in several branches, first select the branch of interest.
 }
-
+\examples{
+records <- list(list(id = "1", Substance = list(Name = "Menthol")))
+extract_norman_fields(records, c("id", "Name"))
 }

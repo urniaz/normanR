@@ -16,3 +16,10 @@ test_that("extract_norman_fields correctly extracts values from a nested list", 
   expect_equal(result$City, c("Warsaw", "Krakow", NA))
   expect_equal(result$Value, c("10", "20", NA))
 })
+
+test_that("extraction keeps one row per record and rejects ambiguous fields", {
+  record <- list(Substance = list(Name = "Menthol"), Organisation = list(Name = "Lab"))
+  expect_error(extract_norman_fields(list(record), "Name"), "Ambiguous")
+  expect_error(extract_norman_fields(list(list(id = 1:2)), "id"), "single value")
+  expect_identical(dim(extract_norman_fields(list(), "id")), c(0L, 1L))
+})

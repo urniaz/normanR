@@ -12,10 +12,11 @@ If NULL, it attempts to locate 'api_definitions.json' within the package's
 'extdata' directory.}
 }
 \value{
-A named list (dictionary) containing two main sections:
+The default dictionary contains four sections:
 \itemize{
-\item \code{modules}: A list where names are module names (e.g., susdat) and values are character vectors of allowed parameters.
-\item \code{parameters}: A list where names are parameter keys and values are their English descriptions.
+\item \code{modules}: Module descriptions mapped to API codes.
+\item \code{parameters}: Parameter descriptions mapped to API keys.
+\item \code{allowed_parameters}: Valid parameter codes for each module.
 \item \code{patterns}: A collection of common regular expression patterns used for splitting or filtering data
 }
 }
@@ -27,10 +28,11 @@ RStudio when accessing modules and parameters.
 \examples{
 \dontrun{
   # 1. Load the definitions
-  defs <- load_api_definitions()
+  defs <- norman_api_definitions()
 
   # 2. Access available modules (RStudio will trigger auto-complete after $)
   # defs$modules$Substance
+  # defs$allowed_parameters$empodat
 
   # 3. Access parameter descriptions
   # defs$parameters$`Country Alpha-2 code`

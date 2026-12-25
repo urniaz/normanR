@@ -9,14 +9,14 @@ knitr::opts_chunk_set(
 ## -----------------------------------------------------------------------------
 library(normanR)
 
-# Fetch substance data by CAS number using the core function
+# Fetch substance data by CAS number
 data_cas <- fetch_norman(
   module = "susdat",
   parameter = "casrn",
-  value = "1490-04-6",
+  values = "1490-04-6",
   format = "json"
 )
 
-data_cas$`Compound name`
+data_cas[["1490-04-6"]][["Compound name"]]
 
 

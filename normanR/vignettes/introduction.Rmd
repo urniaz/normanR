@@ -7,21 +7,41 @@ vignette: >
   %\VignetteEncoding{UTF-8}
 ---
 
-This vignette demonstrates how to retrieve chemical and ecotoxicological data from the Norman Network REST API using the core get_norman_data() function across its supported modules (susdat, ecotox, empodat, and passive). Additional package features include batch querying (get_norman_data_multi(), get_norman_empodat_batch_data()), flattening nested JSON outputs into data frames (extract_norman_fields()), loading API metadata definitions (load_api_definitions()), and partitioning local JSON files into subfolders (split_json_files_by_key(), split_json_files_by_pattern()).
+Use `fetch_norman()` for single or batch queries to SusDat, ECOTOX, EMPODAT and Passive Sampling.
+The result is a list indexed by the requested values. The examples require internet access.
 
-```{r}
+```{r, eval=FALSE}
 library(normanR)
 
-# Fetch substance data by CAS number using the core function
+# Fetch substance data by CAS number
 data_cas <- fetch_norman(
   module = "susdat",
   parameter = "casrn",
-  value = "1490-04-6",
+  values = "1490-04-6",
   format = "json"
 )
 
-data_cas$`Compound name`
+data_cas[["1490-04-6"]][["Compound name"]]
 
 ```
 
 
+
+For automatic pagination of EMPODAT JSON results, set `page = "all"`.
+Set `cache_dir` to a trusted local directory to reuse JSON results without
+contacting NORMAN. The cache stores one RDS file per query value. An all-page
+query is cached only after validation. Entries do not expire. Use
+`refresh = TRUE` with the same directory to fetch a new copy. A failed
+refresh leaves the prior copy intact and reports the failure.
+
+```{r, eval=FALSE}
+result <- fetch_norman("empodat", "id", "54712:54755", page = "all",
+                       cache_dir = file.path(tempdir(), "nds-cache"))
+records <- result[["54712:54755"]]$Data
+extract_norman_fields(records, c("id", "CAS RN", "Sampling date"))
+# Name also appears in the organisation metadata.
+extract_norman_fields(lapply(records, "[[", "Substance"), "Name")
+```
+
+Use `norman_api_definitions()` for the API dictionary and `split_by_key()`
+or `split_by_pattern()` to partition local JSON files.

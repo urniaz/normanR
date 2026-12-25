@@ -37,6 +37,7 @@
 #' @param format A character string specifying the output format.
 #'   Allowed values: \code{"json"}, \code{"xml"}. Defaults to \code{"json"}.
 #'
+#' @param cache_dir Optional directory for the httr2 HTTP cache.
 #' @return
 #'   \itemize{
 #'     \item If \code{format = "json"}: A list or data frame (parsed JSON).
@@ -68,19 +69,12 @@
 #   )
 # }
 # @export
-get_norman_data <- function(module, parameter, value, page = NULL, format = "json") {
+get_norman_data <- function(module, parameter, value, page = NULL, format = "json", cache_dir = NULL) {
   
   # --- 1. Input Validation ---
   
-  # Define allowed modules and their corresponding parameters
-  # This map ensures strictly valid API calls based on documentation
-  valid_map <- list(
-    susdat   = c("nsid", "casrn", "inchikey"),
-    ecotox   = c("nsid", "casrn", "inchikey"),
-    empodat  = c("nsid", "casrn", "inchikey", "country", "matrix", "id"),
-    passive  = c("nsid", "casrn", "inchikey", "country", "matrix")
-  )
-  
+  valid_map <- module_parameters
+
   # Validate 'module'
   if (!module %in% names(valid_map)) {
     stop(paste0(
@@ -127,6 +121,8 @@ get_norman_data <- function(module, parameter, value, page = NULL, format = "jso
     httr2::req_user_agent("R_Norman_Package/1.0 (Integration)") |>
     httr2::req_retry(max_tries = 3)
   
+  if (!is.null(cache_dir)) req <- httr2::req_cache(req, path = cache_dir)
+
   # --- 3. Execution and Error Handling ---
   
   # Perform the request with error handling
